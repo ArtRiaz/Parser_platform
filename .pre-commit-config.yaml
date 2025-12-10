@@ -1,0 +1,143 @@
+# Pre-commit hooks configuration for Proforma Parser
+# See https://pre-commit.com for more information
+
+default_language_version:
+  python: python3.11
+
+repos:
+  # ==================== Standard Pre-commit Hooks ====================
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.5.0
+    hooks:
+      # Filesystem checks
+      - id: trailing-whitespace
+        name: Trim trailing whitespace
+      - id: end-of-file-fixer
+        name: Fix end of files
+      - id: check-added-large-files
+        name: Check for large files
+        args: ['--maxkb=1000']
+      
+      # Syntax checks
+      - id: check-yaml
+        name: Check YAML syntax
+        exclude: ^monitoring/grafana/
+      - id: check-json
+        name: Check JSON syntax
+      - id: check-toml
+        name: Check TOML syntax
+      
+      # Code checks
+      - id: check-merge-conflict
+        name: Check for merge conflicts
+      - id: debug-statements
+        name: Check for debug statements
+      - id: check-docstring-first
+        name: Check docstring is first
+      
+      # Python-specific
+      - id: check-ast
+        name: Check Python AST
+      - id: check-builtin-literals
+        name: Check builtin type constructor use
+      - id: name-tests-test
+        name: Check test naming
+        args: ['--pytest-test-first']
+
+  # ==================== Black (Code Formatting) ====================
+  - repo: https://github.com/psf/black
+    rev: 23.12.1
+    hooks:
+      - id: black
+        name: Format code with Black
+        language_version: python3.11
+        args:
+          - --line-length=88
+          - --target-version=py311
+
+  # ==================== isort (Import Sorting) ====================
+  - repo: https://github.com/pycqa/isort
+    rev: 5.13.2
+    hooks:
+      - id: isort
+        name: Sort imports with isort
+        args:
+          - --profile=black
+          - --line-length=88
+
+  # ==================== Ruff (Fast Linting) ====================
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.1.9
+    hooks:
+      - id: ruff
+        name: Lint with Ruff
+        args:
+          - --fix
+          - --exit-non-zero-on-fix
+          - --config=pyproject.toml
+
+  # ==================== MyPy (Type Checking) ====================
+  - repo: https://github.com/pre-commit/mirrors-mypy
+    rev: v1.8.0
+    hooks:
+      - id: mypy
+        name: Type check with MyPy
+        additional_dependencies:
+          - types-redis
+          - types-python-dateutil
+          - pydantic
+          - sqlalchemy
+        args:
+          - --ignore-missing-imports
+          - --python-version=3.11
+          - --no-strict-optional
+        exclude: ^(tests/|scripts/)
+
+  # ==================== Pytest (Optional - Run Tests) ====================
+  # Uncomment to run tests before commit (may be slow)
+  # - repo: local
+  #   hooks:
+  #     - id: pytest-check
+  #       name: Run pytest
+  #       entry: pytest
+  #       language: system
+  #       pass_filenames: false
+  #       always_run: true
+  #       args:
+  #         - tests/unit
+  #         - -v
+  #         - --tb=short
+
+  # ==================== Security Checks ====================
+  - repo: https://github.com/PyCQA/bandit
+    rev: 1.7.5
+    hooks:
+      - id: bandit
+        name: Security check with Bandit
+        args:
+          - -c
+          - pyproject.toml
+        additional_dependencies: ["bandit[toml]"]
+        exclude: ^tests/
+
+  # ==================== Docstring Coverage (Optional) ====================
+  # - repo: https://github.com/econchick/interrogate
+  #   rev: 1.5.0
+  #   hooks:
+  #     - id: interrogate
+  #       name: Check docstring coverage
+  #       args:
+  #         - --verbose
+  #         - --fail-under=50
+  #         - --ignore-init-method
+  #         - --ignore-init-module
+  #       exclude: ^(tests/|migrations/)
+
+# ==================== CI Skip ====================
+# Skip these hooks in CI (они уже запускаются отдельно)
+ci:
+  skip: [mypy, pytest-check]
+
+
+
+

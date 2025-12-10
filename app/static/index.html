@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Proforma Parser - Test UI</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        .header h1 { font-size: 2.5em; margin-bottom: 10px; }
+        .header p { opacity: 0.9; font-size: 1.1em; }
+        .header .links {
+            margin-top: 15px;
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+        .header a {
+            color: white;
+            text-decoration: none;
+            padding: 8px 16px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 20px;
+            transition: background 0.3s;
+        }
+        .header a:hover {
+            background: rgba(255,255,255,0.3);
+        }
+        .content { padding: 40px; }
+        .upload-section {
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            background: #f8f9ff;
+            margin-bottom: 30px;
+            transition: all 0.3s;
+        }
+        .upload-section:hover { background: #f0f2ff; }
+        .upload-section.dragging {
+            border-color: #764ba2;
+            background: #e8eaff;
+        }
+        .file-input { display: none; }
+        .upload-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 40px;
+            border: none;
+            border-radius: 50px;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: transform 0.2s;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+        .upload-btn:hover { transform: translateY(-2px); }
+        .upload-btn:active { transform: translateY(0); }
+        .upload-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        .results {
+            margin-top: 30px;
+            padding: 30px;
+            background: #f8f9ff;
+            border-radius: 15px;
+            display: none;
+        }
+        .results.show { display: block; }
+        .result-item {
+            background: white;
+            padding: 20px;
+            margin-bottom: 15px;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        .result-item h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+        .alert {
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 8px;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+        .alert.error {
+            background: #fee;
+            border-left: 4px solid #f44;
+            color: #c00;
+        }
+        .alert.warning {
+            background: #fff4e6;
+            border-left: 4px solid #ff9800;
+            color: #e65100;
+        }
+        .alert.info {
+            background: #e3f2fd;
+            border-left: 4px solid #2196f3;
+            color: #0d47a1;
+        }
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+        .loading.show { display: block; }
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .json-view {
+            background: #263238;
+            color: #aed581;
+            padding: 20px;
+            border-radius: 10px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            overflow-x: auto;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e0e0e0;
+            flex-wrap: wrap;
+        }
+        .tab {
+            padding: 10px 20px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 1em;
+            color: #666;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+        }
+        .tab.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.9em;
+            font-weight: bold;
+        }
+        .status-badge.success {
+            background: #4caf50;
+            color: white;
+        }
+        .status-badge.warning {
+            background: #ff9800;
+            color: white;
+        }
+        .status-badge.error {
+            background: #f44336;
+            color: white;
+        }
+        .status-badge.pending {
+            background: #2196f3;
+            color: white;
+        }
+        .progress-bar-container {
+            margin: 20px 0;
+            background: #e0e0e0;
+            border-radius: 10px;
+            overflow: hidden;
+            height: 30px;
+        }
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            width: 0%;
+            transition: width 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 0.9em;
+        }
+        .history-section {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9ff;
+            border-radius: 15px;
+        }
+        .history-item {
+            background: white;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        .history-item:hover {
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+        .theme-toggle {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(255,255,255,0.2);
+            border: none;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            font-size: 1.5em;
+            cursor: pointer;
+            transition: all 0.3s;
+            z-index: 1000;
+        }
+        .theme-toggle:hover {
+            background: rgba(255,255,255,0.3);
+            transform: scale(1.1);
+        }
+        /* Dark mode styles */
+        body.dark-mode {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+        }
+        body.dark-mode .container {
+            background: #2d2d44;
+            color: #e0e0e0;
+        }
+        body.dark-mode .header {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+        }
+        body.dark-mode .upload-section {
+            background: #3d3d5c;
+            border-color: #667eea;
+        }
+        body.dark-mode .upload-section:hover {
+            background: #4d4d6c;
+        }
+        body.dark-mode .result-item {
+            background: #3d3d5c;
+            color: #e0e0e0;
+        }
+        body.dark-mode .history-section {
+            background: #3d3d5c;
+        }
+        body.dark-mode .history-item {
+            background: #2d2d44;
+            color: #e0e0e0;
+        }
+        body.dark-mode .tab {
+            color: #b0b0b0;
+        }
+        body.dark-mode .tab.active {
+            color: #667eea;
+        }
+        body.dark-mode .json-view {
+            background: #1a1a2e;
+            color: #aed581;
+        }
+        @media (max-width: 768px) {
+            .header h1 { font-size: 1.8em; }
+            .content { padding: 20px; }
+            .tabs { justify-content: flex-start; overflow-x: auto; }
+            .theme-toggle {
+                top: 10px;
+                right: 10px;
+                width: 40px;
+                height: 40px;
+                font-size: 1.2em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <button class="theme-toggle" id="themeToggle" title="Переключить тему">🌙</button>
+        
+        <div class="header">
+            <h1>🚀 Proforma Parser</h1>
+            <p>Загрузите Excel проформу для автоматического парсинга и анализа</p>
+            <div class="links">
+                <a href="/api/docs" target="_blank">📚 API Docs</a>
+                <a href="/api/redoc" target="_blank">📖 ReDoc</a>
+                <a href="/health" target="_blank">💚 Health</a>
+            </div>
+        </div>
+        
+        <div class="content">
+            <div class="upload-section" id="uploadSection">
+                <svg width="64" height="64" fill="#667eea" viewBox="0 0 16 16" style="margin-bottom: 20px;">
+                    <path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"/>
+                    <path d="M7.646 1.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1-.708.708L8.5 2.707V11.5a.5.5 0 0 1-1 0V2.707L5.354 4.854a.5.5 0 1 1-.708-.708l3-3z"/>
+                </svg>
+                <h2>Перетащите файл сюда или</h2>
+                <input type="file" id="fileInput" class="file-input" accept=".xlsx,.xls">
+                <button class="upload-btn" onclick="document.getElementById('fileInput').click()">
+                    Выбрать файл
+                </button>
+                <p style="margin-top: 15px; color: #666; font-size: 0.9em;">
+                    Поддерживаются форматы: .xlsx, .xls (до 10 МБ)
+                </p>
+            </div>
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Обработка файла...</p>
+                <div class="progress-bar-container" id="progressContainer" style="display: none;">
+                    <div class="progress-bar" id="progressBar">0%</div>
+                </div>
+                <p style="color: #666; margin-top: 10px; font-size: 0.9em;" id="loadingStatus">
+                    Это может занять до 30 секунд
+                </p>
+            </div>
+
+            <div class="results" id="results">
+                <div class="tabs">
+                    <button class="tab active" data-tab="overview">Обзор</button>
+                    <button class="tab" data-tab="trip">Данные рейса</button>
+                    <button class="tab" data-tab="alerts">Алерты</button>
+                    <button class="tab" data-tab="ai">AI Анализ</button>
+                    <button class="tab" data-tab="raw">Raw JSON</button>
+                </div>
+
+                <div id="tab-overview" class="tab-content active">
+                    <div class="result-item">
+                        <h3>📊 Общая информация</h3>
+                        <p><strong>ID:</strong> <span id="proformaId"></span></p>
+                        <p><strong>Статус:</strong> <span id="status"></span></p>
+                        <p><strong>Файл:</strong> <span id="fileName"></span></p>
+                        <p><strong>Уверенность AI:</strong> <span id="confidence"></span>%</p>
+                        <p><strong>Время обработки:</strong> <span id="processingTime"></span>с</p>
+                    </div>
+                </div>
+
+                <div id="tab-trip" class="tab-content">
+                    <div class="result-item">
+                        <h3>🚚 Данные рейса</h3>
+                        <div id="tripData"></div>
+                    </div>
+                </div>
+
+                <div id="tab-alerts" class="tab-content">
+                    <div class="result-item">
+                        <h3>⚠️ Алерты и предупреждения</h3>
+                        <div id="alertsList"></div>
+                    </div>
+                </div>
+
+                <div id="tab-ai" class="tab-content">
+                    <div class="result-item">
+                        <h3>🤖 AI Анализ</h3>
+                        <div id="aiAnalysis"></div>
+                    </div>
+                </div>
+
+                <div id="tab-raw" class="tab-content">
+                    <div class="result-item">
+                        <h3>📄 Raw Response</h3>
+                        <pre class="json-view" id="rawJson"></pre>
+                    </div>
+                </div>
+            </div>
+
+            <div class="history-section" id="historySection">
+                <h3 style="margin-bottom: 15px;">📜 История загрузок</h3>
+                <div id="historyList">
+                    <p style="color: #999; text-align: center;">История пуста</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Configuration
+        const API_URL = 'http://localhost:8000/api/v1';
+        const API_KEY = 'test-api-key'; // TODO: Replace with real API key or remove if not needed
+        
+        // Elements
+        const uploadSection = document.getElementById('uploadSection');
+        const fileInput = document.getElementById('fileInput');
+        const loadingEl = document.getElementById('loading');
+        const resultsEl = document.getElementById('results');
+        const progressBar = document.getElementById('progressBar');
+        const progressContainer = document.getElementById('progressContainer');
+        const loadingStatus = document.getElementById('loadingStatus');
+        const historyList = document.getElementById('historyList');
+        const themeToggle = document.getElementById('themeToggle');
+        
+        // Initialize dark mode
+        if (localStorage.getItem('darkMode') === 'true') {
+            document.body.classList.add('dark-mode');
+            themeToggle.textContent = '☀️';
+        }
+        
+        // Theme toggle
+        themeToggle.addEventListener('click', () => {
+            document.body.classList.toggle('dark-mode');
+            const isDark = document.body.classList.contains('dark-mode');
+            localStorage.setItem('darkMode', isDark);
+            themeToggle.textContent = isDark ? '☀️' : '🌙';
+        });
+        
+        // Load history on page load
+        loadHistory();
+        
+        // Drag & Drop handlers
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            uploadSection.addEventListener(eventName, preventDefaults, false);
+        });
+        
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+        
+        ['dragenter', 'dragover'].forEach(eventName => {
+            uploadSection.addEventListener(eventName, () => {
+                uploadSection.classList.add('dragging');
+            });
+        });
+        
+        ['dragleave', 'drop'].forEach(eventName => {
+            uploadSection.addEventListener(eventName, () => {
+                uploadSection.classList.remove('dragging');
+            });
+        });
+        
+        uploadSection.addEventListener('drop', (e) => {
+            const files = e.dataTransfer.files;
+            if (files.length) handleFile(files[0]);
+        });
+        
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length) handleFile(e.target.files[0]);
+        });
+        
+        // Tab switching
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', function() {
+                const tabName = this.getAttribute('data-tab');
+                switchTab(tabName);
+            });
+        });
+        
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            
+            document.querySelector(`[data-tab="${tabName}"]`).classList.add('active');
+            document.getElementById(`tab-${tabName}`).classList.add('active');
+        }
+        
+        // File upload handler
+        async function handleFile(file) {
+            if (!file.name.match(/\.(xlsx|xls)$/i)) {
+                alert('Пожалуйста, выберите Excel файл (.xlsx или .xls)');
+                return;
+            }
+            
+            if (file.size > 10 * 1024 * 1024) {
+                alert('Файл слишком большой. Максимальный размер: 10 МБ');
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('async_processing', 'true'); // Enable async processing
+            formData.append('auto_create_trip', 'false');
+            
+            loadingEl.classList.add('show');
+            progressContainer.style.display = 'block';
+            resultsEl.classList.remove('show');
+            updateProgress(0);
+            loadingStatus.textContent = 'Загрузка файла...';
+            
+            try {
+                const headers = {};
+                // Add API key if authentication is enabled
+                // headers['X-API-Key'] = API_KEY;
+                
+                const response = await fetch(`${API_URL}/proforma/upload`, {
+                    method: 'POST',
+                    headers: headers,
+                    body: formData
+                });
+                
+                if (!response.ok) {
+                    const errorData = await response.json().catch(() => ({ 
+                        error: { message: 'Unknown error' } 
+                    }));
+                    throw new Error(
+                        errorData.error?.message || 
+                        errorData.detail || 
+                        `HTTP error! status: ${response.status}`
+                    );
+                }
+                
+                const data = await response.json();
+                console.log('API Response:', data);
+                
+                const proformaId = data.proforma_id || data.result?.proforma_id || data.data?.proforma_id;
+                
+                if (proformaId) {
+                    // Add to history
+                    addToHistory(proformaId, file.name, 'processing');
+                    
+                    // Start status checking
+                    loadingStatus.textContent = 'Обработка файла...';
+                    await checkStatus(proformaId, file.name);
+                } else {
+                    // Sync response - display immediately
+                    displayResults(data, file.name);
+                    if (data.proforma_id) {
+                        addToHistory(data.proforma_id, file.name, 'completed');
+                    }
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert(`Ошибка загрузки: ${error.message}`);
+                updateProgress(0);
+            } finally {
+                loadingEl.classList.remove('show');
+                progressContainer.style.display = 'none';
+                fileInput.value = ''; // Reset input
+            }
+        }
+        
+        // Check status for async processing
+        async function checkStatus(proformaId, fileName) {
+            try {
+                const response = await fetch(`${API_URL}/proforma/${proformaId}/status`);
+                const data = await response.json();
+                
+                const status = data.status || 'processing';
+                const progress = data.progress || 0;
+                
+                // Update progress
+                updateProgress(progress);
+                loadingStatus.textContent = `Статус: ${status} (${progress}%)`;
+                
+                if (status === 'completed' || status === 'success') {
+                    // Load results
+                    await loadResults(proformaId, fileName);
+                    updateHistoryStatus(proformaId, 'completed');
+                } else if (status === 'failed' || status === 'error') {
+                    loadingStatus.textContent = `Ошибка: ${data.error_message || 'Неизвестная ошибка'}`;
+                    updateHistoryStatus(proformaId, 'failed');
+                    loadingEl.classList.remove('show');
+                } else {
+                    // Continue checking
+                    setTimeout(() => checkStatus(proformaId, fileName), 2000);
+                }
+            } catch (error) {
+                console.error('Status check error:', error);
+                loadingStatus.textContent = `Ошибка проверки статуса: ${error.message}`;
+                setTimeout(() => checkStatus(proformaId, fileName), 3000);
+            }
+        }
+        
+        // Load results after completion
+        async function loadResults(proformaId, fileName) {
+            try {
+                const response = await fetch(`${API_URL}/proforma/${proformaId}`);
+                const data = await response.json();
+                
+                displayResults(data, fileName);
+            } catch (error) {
+                console.error('Load results error:', error);
+                alert(`Ошибка загрузки результатов: ${error.message}`);
+            }
+        }
+        
+        // Update progress bar
+        function updateProgress(progress) {
+            const clampedProgress = Math.min(100, Math.max(0, progress));
+            progressBar.style.width = `${clampedProgress}%`;
+            progressBar.textContent = `${clampedProgress}%`;
+        }
+        
+        // History management
+        function addToHistory(proformaId, fileName, status) {
+            const history = JSON.parse(localStorage.getItem('uploadHistory') || '[]');
+            history.unshift({
+                id: proformaId,
+                fileName: fileName,
+                timestamp: new Date().toISOString(),
+                status: status
+            });
+            // Keep only last 10 items
+            const limitedHistory = history.slice(0, 10);
+            localStorage.setItem('uploadHistory', JSON.stringify(limitedHistory));
+            loadHistory();
+        }
+        
+        function updateHistoryStatus(proformaId, status) {
+            const history = JSON.parse(localStorage.getItem('uploadHistory') || '[]');
+            const item = history.find(h => h.id === proformaId);
+            if (item) {
+                item.status = status;
+                localStorage.setItem('uploadHistory', JSON.stringify(history));
+                loadHistory();
+            }
+        }
+        
+        function loadHistory() {
+            const history = JSON.parse(localStorage.getItem('uploadHistory') || '[]');
+            
+            if (history.length === 0) {
+                historyList.innerHTML = '<p style="color: #999; text-align: center;">История пуста</p>';
+                return;
+            }
+            
+            historyList.innerHTML = history.map(item => {
+                const date = new Date(item.timestamp);
+                const dateStr = date.toLocaleString('ru-RU');
+                const statusBadge = getStatusBadge(item.status);
+                
+                return `
+                    <div class="history-item">
+                        <div>
+                            <strong>${item.fileName}</strong><br>
+                            <small style="color: #666;">${dateStr}</small>
+                        </div>
+                        <div style="text-align: right;">
+                            ${statusBadge}<br>
+                            <small style="color: #666;">ID: ${item.id}</small>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        // Display results
+        function displayResults(data, fileName) {
+            resultsEl.classList.add('show');
+            
+            // Handle different response structures
+            const responseData = data.result || data.data || data;
+            
+            // Overview
+            document.getElementById('proformaId').textContent = 
+                responseData.proforma_id || data.proforma_id || 'N/A';
+            
+            const status = responseData.status || 'completed';
+            const statusBadge = getStatusBadge(status);
+            document.getElementById('status').innerHTML = statusBadge;
+            
+            document.getElementById('fileName').textContent = fileName;
+            
+            const confidence = responseData.confidence_score || 
+                              responseData.structure_score || 
+                              0;
+            document.getElementById('confidence').textContent = confidence.toFixed(1);
+            
+            const processingTime = responseData.processing_time || 0;
+            document.getElementById('processingTime').textContent = processingTime.toFixed(2);
+            
+            // Trip Data
+            const tripData = responseData.trip_data || {};
+            document.getElementById('tripData').innerHTML = formatTripData(tripData);
+            
+            // Alerts
+            const alerts = responseData.alerts || [];
+            document.getElementById('alertsList').innerHTML = formatAlerts(alerts);
+            
+            // AI Analysis
+            document.getElementById('aiAnalysis').innerHTML = formatAIAnalysis(responseData);
+            
+            // Raw JSON
+            document.getElementById('rawJson').textContent = JSON.stringify(data, null, 2);
+        }
+        
+        function getStatusBadge(status) {
+            const statusMap = {
+                'success': 'success',
+                'completed': 'success',
+                'partial': 'warning',
+                'failed': 'error',
+                'pending': 'pending',
+                'queued': 'pending',
+                'processing': 'pending'
+            };
+            const badgeClass = statusMap[status.toLowerCase()] || 'info';
+            return `<span class="status-badge ${badgeClass}">${status}</span>`;
+        }
+        
+        function formatTripData(tripData) {
+            if (!tripData || Object.keys(tripData).length === 0) {
+                return '<p style="color: #999;">Данные рейса не найдены</p>';
+            }
+            
+            const fields = [
+                { label: 'Контрагент', keys: ['contractor_name', 'contractor'] },
+                { label: 'ИНН/ЄДРПОУ', keys: ['contractor_inn', 'contractor_edrpou'] },
+                { label: 'Маршрут', keys: ['route'] },
+                { label: 'Откуда', keys: ['departure_point', 'from'] },
+                { label: 'Куда', keys: ['arrival_point', 'to'] },
+                { label: 'Дата отправки', keys: ['departure_date', 'date'] },
+                { label: 'Груз', keys: ['cargo_description', 'description', 'cargo'] },
+                { label: 'Вес', keys: ['cargo_weight', 'weight', 'quantity'], suffix: 'т' },
+                { label: 'Стоимость', keys: ['cost', 'amount', 'price'], suffix: '' },
+                { label: 'Валюта', keys: ['currency'] },
+                { label: 'Транспорт', keys: ['vehicle_number', 'vehicle'] },
+                { label: 'Водитель', keys: ['driver_name', 'driver'] }
+            ];
+            
+            let html = '<table style="width: 100%; border-collapse: collapse;">';
+            
+            fields.forEach(field => {
+                const value = getNestedValue(tripData, field.keys);
+                if (value) {
+                    const displayValue = field.suffix ? `${value} ${field.suffix}` : value;
+                    html += `
+                        <tr style="border-bottom: 1px solid #eee;">
+                            <td style="padding: 8px; font-weight: bold; width: 30%;">${field.label}:</td>
+                            <td style="padding: 8px;">${displayValue}</td>
+                        </tr>
+                    `;
+                }
+            });
+            
+            html += '</table>';
+            return html;
+        }
+        
+        function formatAlerts(alerts) {
+            if (!alerts || alerts.length === 0) {
+                return '<p style="color: #4caf50;">✅ Алертов нет</p>';
+            }
+            
+            return alerts.map(alert => {
+                const severity = alert.severity || alert.alert_type || 'info';
+                const emoji = getAlertEmoji(severity);
+                return `
+                    <div class="alert ${severity}">
+                        <div style="font-size: 1.5em;">${emoji}</div>
+                        <div>
+                            <strong>${alert.field || 'Alert'}:</strong> 
+                            ${alert.message || 'N/A'}
+                            ${alert.details ? `<br><small style="opacity: 0.8;">${JSON.stringify(alert.details)}</small>` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        function formatAIAnalysis(data) {
+            let html = '';
+            
+            if (data.ai_summary) {
+                html += `<div style="margin-bottom: 15px;">
+                    <strong>📝 Резюме:</strong>
+                    <p style="margin-top: 8px;">${data.ai_summary}</p>
+                </div>`;
+            }
+            
+            if (data.ai_recommendations) {
+                const recommendations = Array.isArray(data.ai_recommendations) 
+                    ? data.ai_recommendations.join('<br>• ')
+                    : data.ai_recommendations;
+                html += `<div style="margin-bottom: 15px;">
+                    <strong>💡 Рекомендации:</strong>
+                    <p style="margin-top: 8px;">• ${recommendations}</p>
+                </div>`;
+            }
+            
+            if (data.contractor_risk_assessment) {
+                const risk = data.contractor_risk_assessment;
+                html += `<div style="margin-bottom: 15px;">
+                    <strong>⚠️ Оценка рисков контрагента:</strong>
+                    <p style="margin-top: 8px;">
+                        Уровень риска: <strong>${risk.risk_level || 'N/A'}</strong><br>
+                        Оценка: ${risk.risk_score || 'N/A'}<br>
+                        Можно продолжать: ${risk.can_proceed ? '✅ Да' : '❌ Нет'}
+                    </p>
+                </div>`;
+            }
+            
+            if (!html) {
+                html = '<p style="color: #999;">AI анализ недоступен</p>';
+            }
+            
+            return html;
+        }
+        
+        function getAlertEmoji(severity) {
+            const emojiMap = {
+                'error': '❌',
+                'warning': '⚠️',
+                'info': 'ℹ️'
+            };
+            return emojiMap[severity.toLowerCase()] || 'ℹ️';
+        }
+        
+        function getNestedValue(obj, keys) {
+            for (const key of keys) {
+                if (obj[key] !== undefined && obj[key] !== null && obj[key] !== '') {
+                    return obj[key];
+                }
+            }
+            return null;
+        }
+    </script>
+</body>
+</html>
+

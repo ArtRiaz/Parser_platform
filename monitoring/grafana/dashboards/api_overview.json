@@ -1,0 +1,60 @@
+{
+    "dashboard": {
+      "title": "API Overview",
+      "tags": ["api", "proforma-parser"],
+      "timezone": "browser",
+      "panels": [
+        {
+          "id": 1,
+          "title": "Request Rate",
+          "type": "graph",
+          "gridPos": {"x": 0, "y": 0, "w": 12, "h": 8},
+          "targets": [
+            {
+              "expr": "rate(http_requests_total[5m])",
+              "legendFormat": "{{method}} {{path}}"
+            }
+          ]
+        },
+        {
+          "id": 2,
+          "title": "Error Rate",
+          "type": "graph",
+          "gridPos": {"x": 12, "y": 0, "w": 12, "h": 8},
+          "targets": [
+            {
+              "expr": "rate(http_requests_total{status=~\"5..\"}[5m])",
+              "legendFormat": "5xx errors"
+            },
+            {
+              "expr": "rate(http_requests_total{status=~\"4..\"}[5m])",
+              "legendFormat": "4xx errors"
+            }
+          ]
+        },
+        {
+          "id": 3,
+          "title": "Response Time (p95)",
+          "type": "graph",
+          "gridPos": {"x": 0, "y": 8, "w": 12, "h": 8},
+          "targets": [
+            {
+              "expr": "histogram_quantile(0.95, rate(http_request_duration_seconds_bucket[5m]))",
+              "legendFormat": "p95"
+            }
+          ]
+        },
+        {
+          "id": 4,
+          "title": "Active Requests",
+          "type": "stat",
+          "gridPos": {"x": 12, "y": 8, "w": 12, "h": 8},
+          "targets": [
+            {
+              "expr": "http_requests_in_progress"
+            }
+          ]
+        }
+      ]
+    }
+  }
